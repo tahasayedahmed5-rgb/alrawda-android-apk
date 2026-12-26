@@ -11,33 +11,42 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-      GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs=-Xmx2g"
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Set up JDK 17
+        id: java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-          java-package: jdk
 
-      - name: Check project files & SDK
+      - name: Configure SDK & Gradle properties
         run: |
-          ls -la
-          ls -la app
-          echo "JAVA_HOME=$JAVA_HOME"
-          java -version
+          set -e
           echo "sdk.dir=/usr/local/lib/android/sdk" > local.properties
+          mkdir -p ~/.gradle
+          cat > ~/.gradle/gradle.properties <<EOF
+          org.gradle.daemon=false
+          org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
+          org.gradle.java.home=${{ steps.java.outputs.path }}
+          EOF
+
+      - name: Install Gradle 8.7 & Generate Wrapper if missing
+        run: |
+          set -e
+          if [ ! -f ./gradlew ]; then
+            curl -fsSL https://services.gradle.org/distributions/gradle-8.7-bin.zip -o /tmp/gradle.zip
+            unzip -q /tmp/gradle.zip -d /tmp/gradle
+            /tmp/gradle/gradle-8.7/bin/gradle wrapper --gradle-version 8.7 --distribution-type bin --no-daemon
+          fi
+          chmod +x ./gradlew
 
       - name: Build Debug APK
         run: |
           set -e
-          if [ ! -f ./gradlew ]; then
-            gradle wrapper --gradle-version 8.7 --distribution-type bin --no-daemon
-          fi
-          chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon --warning-mode all --stacktrace
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
