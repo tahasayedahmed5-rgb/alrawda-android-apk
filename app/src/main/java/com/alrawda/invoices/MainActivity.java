@@ -62,7 +62,9 @@ public class MainActivity extends AppCompatActivity {
                 try {
                     File dir = new File(getCacheDir(), "exports");
                     if (!dir.exists()) dir.mkdirs();
-                    String safeName = (fileName == null || fileName.isEmpty()) ? "export.csv" : fileName.replaceAll("[^a-zA-Z0-9._\-\u0600-\u06FF]", "_");
+                    String safeName = (fileName == null || fileName.isEmpty())
+        ? "export.csv"
+        : fileName.replaceAll("[^a-zA-Z0-9._\\u0600-\\u06FF-]", "_");
                     File out = new File(dir, safeName);
                     try (FileOutputStream fos = new FileOutputStream(out)) {
                         fos.write(content.getBytes(StandardCharsets.UTF_8));
